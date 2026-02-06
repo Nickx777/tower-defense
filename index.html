@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Cartoon Tower Defense</title>
+  <link rel="stylesheet" href="./src/styles.css" />
+</head>
+<body>
+  <div id="app" class="appRoot">
+    <div class="gameStage">
+      <canvas id="game" width="1200" height="720" aria-label="Game canvas"></canvas>
+
+      <!-- Minimal HUD (top) -->
+      <header class="hudTop" aria-label="HUD">
+        <div class="hudLeft">
+          <div class="hudMap" id="mapName">Map: —</div>
+        </div>
+
+        <div class="hudCenter">
+          <div class="pill" title="Base HP">
+            <span class="pillLabel">HP</span>
+            <div class="hpWrap"><div id="hpFill" class="hpFill"></div></div>
+            <span id="hpText" class="pillValue">100/100</span>
+          </div>
+          <div class="pill" title="Current wave">
+            <span class="pillLabel">Wave</span>
+            <span id="waveText" class="pillValue">0</span>
+          </div>
+          <div class="pill" title="Money">
+            <span class="pillLabel">$</span>
+            <span id="moneyText" class="pillValue">0</span>
+          </div>
+          <button id="startWaveBtn" class="btn btnPrimary">Start</button>
+        </div>
+
+        <div class="hudRight">
+          <button id="helpBtn" class="iconBtn" title="Help" aria-label="Help">?</button>
+          <button id="settingsBtn" class="iconBtn" title="Settings" aria-label="Settings">⚙</button>
+        </div>
+      </header>
+
+      <!-- Contextual selection panel (right) -->
+      <aside id="sidepanel" class="sidepanel contextual hidden" aria-label="Selected tower">
+        <div class="panelCard">
+          <div class="panelTitle">Selection</div>
+          <div id="selectionEmpty" class="muted">Click a tower to see stats & upgrades.</div>
+          <div id="selection" class="selection hidden">
+            <div class="selRow">
+              <div id="selIcon" class="selIcon"></div>
+              <div>
+                <div id="selName" class="selName">—</div>
+                <div class="muted"><span id="selType">—</span> • Lvl <span id="selLevel">1</span></div>
+              </div>
+            </div>
+            <div class="statsGrid">
+              <div class="stat"><div class="k">DMG</div><div id="selDmg" class="v">—</div></div>
+              <div class="stat"><div class="k">SPD</div><div id="selSpd" class="v">—</div></div>
+              <div class="stat"><div class="k">RNG</div><div id="selRng" class="v">—</div></div>
+              <div class="stat"><div class="k">XP</div><div id="selXp" class="v">—</div></div>
+            </div>
+            <div class="xpBarRow">
+              <div class="xpBar"><div id="selXpFill" class="xpBarFill"></div></div>
+              <div id="selXpNext" class="muted xpNext">Next unlock: —</div>
+            </div>
+            <div class="subsection">
+              <div class="panelTitleSmall">Upgrades (unlock with XP)</div>
+              <div id="upgradeList" class="upgradeList"></div>
+            </div>
+            <div class="subsection">
+              <button id="sellBtn" class="btn btnDanger">Sell (70%)</button>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Build tray (bottom) -->
+      <div class="buildTray" aria-label="Build tray">
+        <div class="trayInner">
+          <div class="trayTitle">Build</div>
+          <div id="hotbar" class="hotbar"></div>
+          <div class="hint muted">Tip: Place on grass — not on the path.</div>
+        </div>
+      </div>
+
+      <div id="toast" class="toast" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <!-- Start / Map select overlay -->
+  <div id="startOverlay" class="overlay" role="dialog" aria-modal="true">
+    <div class="modal modalWide">
+      <div class="modalHeader">
+        <div class="modalTitle">Play</div>
+        <button id="startOverlayCloseBtn" class="btn">Close</button>
+      </div>
+      <div class="modalBody">
+        <div class="startGrid">
+          <div>
+            <div class="panelTitle">Choose a map</div>
+            <div class="carouselWrap">
+              <button id="carouselPrev" class="iconBtn carouselNav" aria-label="Previous map">‹</button>
+              <div id="mapCarousel" class="carousel" aria-label="Map carousel"></div>
+              <button id="carouselNext" class="iconBtn carouselNav" aria-label="Next map">›</button>
+            </div>
+            <div id="carouselDots" class="dots" aria-label="Map dots"></div>
+          </div>
+
+          <div>
+            <div class="panelTitle">Difficulty</div>
+            <div class="difficultyRow" role="radiogroup" aria-label="Difficulty">
+              <button class="diffBtn" data-diff="easy">Easy</button>
+              <button class="diffBtn selected" data-diff="medium">Medium</button>
+              <button class="diffBtn" data-diff="hard">Hard</button>
+            </div>
+
+            <div class="muted" id="difficultyDesc">—</div>
+
+            <div class="startActions">
+              <button id="playBtn" class="btn btnPrimary">Start Game</button>
+              <button id="resumeBtn" class="btn hidden">Resume Save</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings overlay (pauses game) -->
+  <div id="overlay" class="overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modalHeader">
+        <div class="modalTitle" id="overlayTitle">Settings</div>
+        <button id="closeOverlayBtn" class="btn">Close</button>
+      </div>
+      <div class="modalBody" id="overlayBody">
+        <div class="settingRow">
+          <div>
+            <div class="settingTitle">Sound</div>
+            <div class="muted">Toggle sound effects.</div>
+          </div>
+          <button id="overlayMuteBtn" class="btn">🔊</button>
+        </div>
+        <div class="settingRow">
+          <div>
+            <div class="settingTitle">Quality</div>
+            <div class="muted">Particles & outlines.</div>
+          </div>
+          <select id="qualitySelect" class="select">
+            <option value="high">High</option>
+            <option value="low">Low</option>
+          </select>
+        </div>
+        <div class="settingRow">
+          <div>
+            <div class="settingTitle">New Game</div>
+            <div class="muted">Pick map + difficulty and start fresh.</div>
+          </div>
+          <button id="newGameBtn" class="btn">New</button>
+        </div>
+        <div class="settingRow">
+          <div>
+            <div class="settingTitle">Restart</div>
+            <div class="muted">Restart current map (keeps difficulty).</div>
+          </div>
+          <button id="restartBtn" class="btn btnDanger">Restart</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help overlay -->
+  <div id="helpOverlay" class="overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modalHeader">
+        <div class="modalTitle">How to play</div>
+        <button id="closeHelpBtn" class="btn">Close</button>
+      </div>
+      <div class="modalBody">
+        <ul class="howto">
+          <li>Pick a tower from the build tray, then click to place.</li>
+          <li>Towers earn XP for kills; XP unlocks upgrades.</li>
+          <li>Enemies follow the path — don’t let them reach the exit.</li>
+          <li>Waves scale up forever — keep upgrading.</li>
+          <li>Tap/Swipe the map picker on mobile.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/game.js"></script>
+</body>
+</html>
